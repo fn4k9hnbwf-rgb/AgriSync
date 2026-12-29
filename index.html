@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgriSync · Feldbuch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff1ed;color:#202924;font:16px system-ui}main,header>div{max-width:970px;margin:auto;padding:22px}
+header{background:linear-gradient(115deg,#161c1d 60%,#303b37);color:white;border-bottom:5px solid #599827}
+nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+strong{font:bold italic 23px Arial;letter-spacing:-1px}strong:before{content:'///';color:#99cf48;margin-right:8px}small{font-size:13px;color:#c7dec2}
+h1{margin:30px 0 6px;font-size:34px;letter-spacing:-1px}button,input,select{font:inherit;border:1px solid #cdd4cb;padding:11px;border-radius:8px;background:white;color:inherit;min-width:0}button,select{cursor:pointer}button{font-weight:600}.green{background:#427c20;color:white;border:0;padding:13px 17px}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;margin-top:22px;align-items:start}
+article,dialog{background:white;border:1px solid #dae0d8;border-radius:14px;padding:20px;box-shadow:0 3px 8px #132a1510}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}article p{overflow-wrap:anywhere;margin:8px 0;color:#526052}article b{color:#386c18}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:21px 0 9px}
+.steps{display:flex;gap:6px}.steps label{flex:1;cursor:pointer;position:relative}.steps input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.steps span{display:block;text-align:center;padding:13px 0;background:#eff1ee;border-radius:7px;font-weight:600}.steps input:checked+span{background:#427c20;color:white}.steps input:checked+span:before{content:'✓ '}.steps input:focus-visible+span{outline:2px solid black}
+dialog{width:min(420px,94%);color:inherit}dialog::backdrop{background:#101a18aa}form>label{display:block;margin:14px 0}form input:not([type=checkbox]){width:100%;margin-top:5px}input{accent-color:#427c20}#remove{color:#ac3225;border:none;padding:10px 0}#error{color:#a62315}#year{max-width:125px}
+:root{color-scheme:dark;--lime:#ade25b}body{background:#101514;color:#f2f5ee}header{border:0;background:linear-gradient(115deg,#18221f,#28352b)}strong:before{color:#ee573f}strong i,article b{color:var(--lime)}button,select,input,.steps span{background:#303b36;border-color:#465249}article,dialog,#login{background:#1e2824;border-color:#39453f}article p{color:#bdcbc2}.green,.steps input:checked+span,button[aria-pressed=true]{background:var(--lime);color:#15200f}#remove,#error{color:#ff9082}#login{max-width:400px;margin:6vh auto;padding:24px;border-radius:16px}#tabs{display:flex;gap:6px;margin-top:24px}#tabs button{flex:1;font-size:clamp(11px,2.8vw,15px);padding:14px 2px}progress{width:100%;accent-color:var(--lime)}[hidden]{display:none!important}form select{width:100%}#error{margin:10px 0;overflow-wrap:anywhere}#hint{line-height:1.55;color:#b9cbbf}#login nav button{flex:auto}article button{font-size:14px}#search{flex:1;width:130px}#stats{margin-top:16px}button:hover{filter:brightness(1.15)}@media(max-width:520px){main,header>div{padding:14px}#tabs{gap:3px}#tabs button:first-child{flex:1.55}}
+</style>
+<header><div><nav><strong>AGRI<i>SYNC</i></strong><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<div id="tabs" hidden><button>Stickstoffübersicht</button><button>Feldübersicht</button><button>To-do-Liste</button></div></div></header>
+<main><div id="error" role="alert"></div>
+<form id="login" hidden><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
+<section id="app" hidden><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
+<div id="stats"></div><section id="list"></section></section></main>
+<dialog id="modal"><form id="form"><nav><h2 id="title"></h2><button type="button" id="cancel">×</button></nav>
+<fieldset id="field"><label>Spieljahr<input name="year" required maxlength="12"></label><label>Feldnummer<input name="num" required maxlength="25"></label><label>Frucht<select name="crop"></select></label><label>Stickstoffbedarf (kg/ha)<input name="n" maxlength="24" inputmode="decimal"></label></fieldset>
+<fieldset id="task"><label>Aufgabe<input name="title" list="presets" required maxlength="100"></label><datalist id="presets"></datalist><label>Feld (optional)<input name="field" maxlength="25"></label><label>Spieler<input name="player" maxlength="50"></label><label>Priorität<select name="priority"><option>Mittel</option><option>Hoch</option><option>Niedrig</option></select></label><label>Notiz<input name="note" maxlength="400"></label></fieldset>
+<nav><button type="button" id="remove">Löschen</button><button class="green">Speichern</button></nav></form></dialog>
+<style>fieldset{border:0;padding:0}fieldset label{display:block;margin:14px 0}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">
+const $=id=>document.getElementById(id), f=$('form'), y=$('year'), modal=$('modal')
+const crops='Weizen,Gerste,Hafer,Raps,Sorghumhirse,Trauben,Oliven,Sonnenblumen,Sojabohnen,Mais,Kartoffeln,Langkornreis,Reis,Zuckerrüben,Zuckerrohr,Gras,Karotten,Rote Beete,Pastinaken,Spinat,Buschbohnen,Erbsen,Ölrettich,Baumwolle,Pappeln'.split(',')
+for(const name of crops)f.elements.crop.add(new Option(name,name))
+for(const name of 'Düngen,Gülle fahren,Pflügen,Grubbern,Säen,Ernten,Mähen,Schwaden,Wenden,Ballen pressen,Kalken,Spritzen,Walzen,Mulchen,Tiere füttern,Fahrzeuge waschen'.split(','))$('presets').append(new Option(name,name))
+function error(s){$('error').textContent=s}
+const url='https://axpaebpeckzddyfzcetp.supabase.co'
+const key='sb_publishable_IOlNQ0ZDaXM4EYpDLFMscw_U1I-86fZ'
+if(!window.supabase||!url.startsWith('https://')||url.includes('PROJEKT')||!key.startsWith('sb_publishable_')||key.includes('HIER_ERSETZEN')){
+ $('status').textContent='Einrichtung fehlt';error('Internetverbindung und Supabase-Bibliothek prüfen.');throw Error('Konfiguration fehlt')
+}
+const api=window.supabase.createClient(url,key,{auth:{storageKey:'agrisync-'+new URL(url).hostname,detectSessionInUrl:false}})
+const table='agri_entries'
+let rows={},tab=0,ready=false,original=null,busy=false,user=null,channel=null,live=false,seq=0
+const jobs=()=>tab===2
+function status(){
+ $('status').textContent=!user?'Anmeldung':!ready?'Nicht verbunden':busy?'Speichere …':live?'● Live':'● Regelmäßiger Abgleich'
+}
+async function refresh(year){
+ if(!user)return
+ const ticket=++seq
+ try{
+ const member=await api.from('agri_members').select('user_id').eq('user_id',user).maybeSingle()
+ if(ticket!==seq)return
+ if(member.error)throw member.error
+ if(!member.data){
+ ready=false;rows={};$('app').hidden=$('tabs').hidden=true;modal.close();$('list').replaceChildren()
+ $('status').textContent='Freigabe ausstehend';error('Dein Konto ist angemeldet. Teile dem Hofbesitzer privat diese Benutzer-ID mit: '+user+' · Die Seite schaltet sich nach der Freigabe automatisch frei.');return
+ }
+ const next={}
+ for(let start=0;;start+=500){
+ const {data,error:err}=await api.from(table).select('*').order('id').range(start,start+499)
+ if(ticket!==seq)return
+ if(err)throw err
+ for(const r of data)next[r.id]=r
+ if(data.length<500)break
+ }
+ const changed=!ready||JSON.stringify(rows)!==JSON.stringify(next)
+ rows=next;ready=true;$('app').hidden=$('tabs').hidden=false
+ if(changed||year)render(year)
+ error('')
+ }catch{if(ticket===seq){ready=false;error('Abgleich fehlgeschlagen. Verbindung und Supabase-Einrichtung prüfen.')}}
+ status()
+}
+api.auth.onAuthStateChange((event,session)=>{
+ const uid=session?.user.id||null
+ if(uid===user&&event!=='INITIAL_SESSION')return
+ user=uid;seq++;ready=false;live=false;rows={};modal.close()
+ if(channel){api.removeChannel(channel);channel=null}
+ $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
+ $('app').hidden=$('tabs').hidden=true;$('out').hidden=!user;$('login').hidden=!!user;status();error('')
+ if(uid)setTimeout(()=>{
+ if(uid!==user)return
+ refresh()
+ channel=api.channel('agri-'+uid).on('postgres_changes',{event:'*',schema:'public',table},()=>refresh())
+ .subscribe(s=>{if(uid===user){live=s==='SUBSCRIBED';status();if(live)refresh()}})
+ },0)
+})
+setInterval(()=>{if(!document.hidden&&!busy)refresh()},12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+const login=$('login')
+let creating=false
+$('switch').onclick=()=>{
+ creating=!creating
+ login.elements.pass.value=''
+ login.elements.pass.autocomplete=creating?'new-password':'current-password'
+ $('enter').textContent=creating?'Registrieren':'Anmelden'
+ $('switch').textContent=creating?'Zur Anmeldung':'Konto erstellen'
+ $('hint').textContent=creating?'Wähle ein eigenes Passwort mit mindestens 10 Zeichen. Nach der Registrierung muss der Hofzugang freigeschaltet werden.':'Melde dich mit deinem persönlichen Konto an.'
+ error('')
+}
+login.onsubmit=async e=>{
+ e.preventDefault()
+ const a=login.elements,credentials={email:a.email.value.trim(),password:a.pass.value}
+ if(creating&&credentials.password.length<10)return error('Bitte mindestens 10 Zeichen wählen.')
+ $('enter').disabled=$('switch').disabled=true;error('')
+ try{
+ const {data,error:err}=creating?await api.auth.signUp(credentials):await api.auth.signInWithPassword(credentials)
+ if(err)throw err
+ if(creating&&!data.session){
+ $('switch').disabled=false;$('switch').click()
+ error('Prüfe dein E-Mail-Postfach und bestätige dein Konto, falls nötig. Danach anmelden.')
+ }
+ }catch(err){
+ error(creating?'Registrierung fehlgeschlagen. Prüfe E-Mail, Passwort und die E-Mail-Einstellungen in Supabase.':'Anmeldung fehlgeschlagen. Prüfe E-Mail, Passwort und Kontobestätigung.')
+ }finally{a.pass.value='';$('enter').disabled=$('switch').disabled=false}
+}
+$('out').onclick=async()=>{const {error:err}=await api.auth.signOut({scope:'local'});if(err)error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.')}
+function node(parent,tag,value){let el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+function render(preferred){
+ const all=Object.entries(rows).map(([id,r])=>({...r,id})),list=$('list'),old=typeof preferred==="string"?preferred:y.value
+ const years=[...new Set(all.filter(r=>!r.task&&r.year).map(r=>r.year))].sort((a,b)=>String(a).localeCompare(String(b),'de',{numeric:true}))
+ if(!years.length)years.push('1')
+ y.replaceChildren(...years.map(a=>new Option('Jahr '+a,a)));y.value=years.includes(old)?old:years.at(-1)
+ y.hidden=jobs();$('filter').hidden=!jobs();$('add').textContent=jobs()?'+ Aufgabe':'+ Feld'
+ Array.from($('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)))
+ list.replaceChildren();$('stats').replaceChildren()
+ let data=all.filter(r=>jobs()?r.task:!r.task&&r.year===y.value)
+ if(jobs()){
+ const done=data.filter(r=>r.done).length
+ node($('stats'),'div',(data.length-done)+' offen · '+data.filter(r=>!r.done&&r.priority==='Hoch').length+' dringend · '+done+' erledigt')
+ const bar=node($('stats'),'progress','');bar.max=data.length||1;bar.value=done
+ const filter=$('filter').selectedIndex
+ const rank=r=> (r.done?4:0)+['Hoch','Mittel','Niedrig'].indexOf(r.priority)
+ data=data.filter(r=>!filter||!!r.done===(filter===2)).sort((a,b)=>rank(a)-rank(b))
+ }else data.sort((a,b)=>String(a.num).localeCompare(String(b.num),'de',{numeric:true}))
+ for(const r of data){
+ if(![r.num,r.crop,r.title,r.player,r.field,r.note].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue
+ const card=node(list,'article',''),top=node(card,'nav','')
+ node(top,'h2',jobs()?r.title:'Feld '+r.num)
+ node(top,'button','Bearbeiten').onclick=()=>edit(r)
+ if(jobs()){
+ card.style.borderLeft='5px solid '+(r.done?'#8cbc57':({Hoch:'#f46452',Mittel:'#efb647',Niedrig:'#91c958'})[r.priority])
+ node(card,'p',[r.field?'Feld '+r.field:'',r.player||'Nicht zugewiesen',r.priority].filter(Boolean).join(' · '))
+ node(card,'p',r.note||'')
+ node(card,'button',r.done?'✓ Erledigt · wieder öffnen':'Als erledigt markieren').onclick=()=>change(r,'done',!r.done)
+ }else{
+ node(card,'p',r.crop)
+ if(tab===1)continue
+ node(card,'b','Stickstoffbedarf · '+(r.n?r.n+' kg/ha':'–'))
+ for(const [name,k,count] of [['Düngung','d',3],['Gemäht','m',5]]){
+ if(k==='m'&&r.crop!=='Gras')continue
+ node(card,'h3',name);const group=node(card,'div','');group.className='steps'
+ for(let i=1;i<=count;i++){
+ const key=k+i,l=node(group,'label',''),c=node(l,'input','')
+ c.type='checkbox';c.checked=!!r[key];c.setAttribute('aria-label',name+' '+i);node(l,'span',i+'.')
+ c.onchange=()=>change(r,key,c.checked)
+ }
+ }
+ }
+ }
+ if(!list.children.length)list.textContent=jobs()?'Keine passenden Aufgaben.':'Keine passenden Felder.'
+}
+function edit(r){
+ original=r;f.reset();$('remove').hidden=!r
+ $('title').textContent=(jobs()?'Aufgabe':'Feld')+(r?' bearbeiten':' hinzufügen')
+ for(const id of ['field','task'])$(id).disabled=$(id).hidden=(id==='task')!==jobs()
+ f.elements.year.value=y.value
+ if(r)for(const e of f.elements)if(e.name&&r[e.name]!=null)e.value=r[e.name]
+ modal.showModal()
+}
+async function change(r,key,value){
+ if(!ready||busy){render();alert('Bitte auf Verbindung oder Abschluss der Speicherung warten.');return}
+ busy=true;status()
+ try{
+ let q=api.from(table)
+ if(key==='save')q=r?q.update({...value,rev:r.rev+1}).eq('id',r.id).eq('rev',r.rev):q.insert(value)
+ else if(key==='delete')q=q.delete().eq('id',r.id).eq('rev',r.rev)
+ else q=q.update({[key]:value}).eq('id',r.id)
+ const {data,error:err}=await q.select('id')
+ if(err)throw err
+ if(!data.length){modal.close();alert('Eintrag geändert oder gelöscht. Bitte erneut öffnen.')}
+ else modal.close()
+ await refresh(value?.year)
+ }catch(e){alert(e.code==='23505'?'Dieses Feld existiert im Jahr bereits.':'Speichern fehlgeschlagen. Verbindung und Rechte prüfen.')}
+ finally{busy=false;status();render()}
+}
+f.onsubmit=e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(f))
+ for(const key in d)d[key]=d[key].trim()
+ if(jobs()?!d.title:!d.num||!d.year)return alert('Bitte Pflichtfelder ausfüllen.')
+ change(original,'save',{...d,task:jobs()})
+}
+$('remove').onclick=()=>{if(confirm('Für alle drei löschen?'))change(original,'delete')}
+$('cancel').onclick=()=>modal.close()
+$('add').onclick=()=>edit(null)
+Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>{tab=i;$('search').value='';render()})
+y.onchange=$('filter').onchange=$('search').oninput=render
+
+</script></html>
