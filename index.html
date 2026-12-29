@@ -14,12 +14,17 @@ h2{font-size:22px;margin:0;overflow-wrap:anywhere}article p{overflow-wrap:anywhe
 dialog{width:min(420px,94%);color:inherit}dialog::backdrop{background:#101a18aa}form>label{display:block;margin:14px 0}form input:not([type=checkbox]){width:100%;margin-top:5px}input{accent-color:#427c20}#remove{color:#ac3225;border:none;padding:10px 0}#error{color:#a62315}#year{max-width:125px}
 :root{color-scheme:dark;--lime:#ade25b}body{background:#101514;color:#f2f5ee}header{border:0;background:linear-gradient(115deg,#18221f,#28352b)}strong:before{color:#ee573f}strong i,article b{color:var(--lime)}button,select,input,.steps span{background:#303b36;border-color:#465249}article,dialog,#login{background:#1e2824;border-color:#39453f}article p{color:#bdcbc2}.green,.steps input:checked+span,button[aria-pressed=true]{background:var(--lime);color:#15200f}#remove,#error{color:#ff9082}#login{max-width:400px;margin:6vh auto;padding:24px;border-radius:16px}#tabs{display:flex;gap:6px;margin-top:24px}#tabs button{flex:1;font-size:clamp(11px,2.8vw,15px);padding:14px 2px}progress{width:100%;accent-color:var(--lime)}[hidden]{display:none!important}form select{width:100%}#error{margin:10px 0;overflow-wrap:anywhere}#hint{line-height:1.55;color:#b9cbbf}#login nav button{flex:auto}article button{font-size:14px}#search{flex:1;width:130px}#stats{margin-top:16px}button:hover{filter:brightness(1.15)}@media(max-width:520px){main,header>div{padding:14px}#tabs{gap:3px}#tabs button:first-child{flex:1.55}}
 </style>
-<header><div><nav><strong>AGRI<i>SYNC</i></strong><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong>AGRI<i>SYNC</i></strong><small id="status">Laden …</small><button id="admin" hidden>Admin</button><button id="out" hidden>Abmelden</button></nav>
 <div id="tabs" hidden><button>Stickstoffübersicht</button><button>Feldübersicht</button><button>To-do-Liste</button></div></div></header>
 <main><div id="error" role="alert"></div>
 <form id="login" hidden><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
 <section id="app" hidden><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
 <div id="stats"></div><section id="list"></section></section></main>
+<dialog id="manage"><nav><h2>Hofzugang</h2><button id="closeAdmin" aria-label="Schließen">×</button></nav>
+<form id="allowForm"><label>Benutzer-ID deines Freundes<input id="candidate" required autocomplete="off" placeholder="ID hier einfügen"></label>
+<button class="green">Freischalten</button></form>
+<p id="feedback" role="status"></p><h3>Mitglieder</h3><div id="members"></div></dialog>
+<style>#manage{width:min(510px,94%)}#members section{padding:14px 0;border-top:1px solid #48554e;overflow-wrap:anywhere}#members small{display:block;margin:6px 0}#members button{color:#ffb5a9;font-size:14px}#feedback{color:var(--lime)}#admin{color:var(--lime)}</style>
 <dialog id="modal"><form id="form"><nav><h2 id="title"></h2><button type="button" id="cancel">×</button></nav>
 <fieldset id="field"><label>Spieljahr<input name="year" required maxlength="12"></label><label>Feldnummer<input name="num" required maxlength="25"></label><label>Frucht<select name="crop"></select></label><label>Stickstoffbedarf (kg/ha)<input name="n" maxlength="24" inputmode="decimal"></label></fieldset>
 <fieldset id="task"><label>Aufgabe<input name="title" list="presets" required maxlength="100"></label><datalist id="presets"></datalist><label>Feld (optional)<input name="field" maxlength="25"></label><label>Spieler<input name="player" maxlength="50"></label><label>Priorität<select name="priority"><option>Mittel</option><option>Hoch</option><option>Niedrig</option></select></label><label>Notiz<input name="note" maxlength="400"></label></fieldset>
@@ -43,6 +48,51 @@ const jobs=()=>tab===2
 function status(){
  $('status').textContent=!user?'Anmeldung':!ready?'Nicht verbunden':busy?'Speichere …':live?'● Live':'● Regelmäßiger Abgleich'
 }
+let adminSeq=0
+function resetAdmin(){
+ adminSeq++;$('manage').close();$('admin').hidden=true
+ $('members').replaceChildren();$('candidate').value='';$('feedback').textContent=''
+}
+async function manage(action='list',id=null,probe=false){
+ const account=user,ticket=++adminSeq
+ if(!account)return
+ const controls=Array.from($('manage').querySelectorAll('button:not(#closeAdmin),input'))
+ controls.forEach(b=>b.disabled=true)
+ try{
+ const {data,error:err}=await api.rpc('agri_manage',{p_action:action,p_id:id})
+ if(user!==account||ticket!==adminSeq)return
+ if(err||!Array.isArray(data))throw err||new Error()
+ $('admin').hidden=false
+ if(probe)return
+ $('members').replaceChildren()
+ for(const member of data){
+ const row=node($('members'),'section','')
+ node(row,'b',(member.email||'Spieler')+(member.owner?' · Admin':''))
+ node(row,'small',member.id)
+ if(!member.owner)node(row,'button','Zugriff entziehen').onclick=()=>{
+ if(confirm('Hofzugang für '+(member.email||member.id)+' entziehen? Das Konto bleibt bestehen.'))manage('remove',member.id)
+ }
+ }
+ $('feedback').textContent=action==='add'?'Freigeschaltet.':action==='remove'?'Zugriff entzogen.':''
+ if(action==='add')$('candidate').value=''
+ }catch(e){
+ if(ticket!==adminSeq||probe)return
+ $('feedback').textContent=e?.message==='UNKNOWN_PLAYER'?'Konto nicht gefunden. Prüfe die ID.':'Adminzugriff fehlgeschlagen. Prüfe die Verbindung und Einrichtung.'
+ }finally{controls.forEach(b=>b.disabled=false)}
+}
+$('admin').onclick=()=>{
+ $('manage').showModal();$('feedback').textContent='Lade Mitglieder …';manage()
+}
+$('closeAdmin').onclick=()=>$('manage').close()
+$('allowForm').onsubmit=e=>{
+ e.preventDefault()
+ const id=$('candidate').value.trim().toLowerCase()
+ if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)){
+ $('feedback').textContent='Bitte die vollständige Benutzer-ID einfügen.';return
+ }
+ if(confirm('Dieses Konto darf alle Felder und Aufgaben lesen, ändern und löschen. Freischalten?\n'+id))manage('add',id)
+}
+
 async function refresh(year){
  if(!user)return
  const ticket=++seq
@@ -72,12 +122,13 @@ async function refresh(year){
 api.auth.onAuthStateChange((event,session)=>{
  const uid=session?.user.id||null
  if(uid===user&&event!=='INITIAL_SESSION')return
- user=uid;seq++;ready=false;live=false;rows={};modal.close()
+ resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close()
  if(channel){api.removeChannel(channel);channel=null}
  $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
  $('app').hidden=$('tabs').hidden=true;$('out').hidden=!user;$('login').hidden=!!user;status();error('')
  if(uid)setTimeout(()=>{
  if(uid!==user)return
+ manage('list',null,true)
  refresh()
  channel=api.channel('agri-'+uid).on('postgres_changes',{event:'*',schema:'public',table},()=>refresh())
  .subscribe(s=>{if(uid===user){live=s==='SUBSCRIBED';status();if(live)refresh()}})
