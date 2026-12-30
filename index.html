@@ -48,9 +48,12 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.1 – Das ist neu">V.0.1<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.2 – Das ist neu">V.0.2<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
 <h2 id="newsTitle">Das ist neu</h2>
+<p><b>Automatische Updates</b> · AgriSync sucht beim Öffnen und während der Nutzung nach neuen Versionen. Offene Eingaben haben Vorrang.</p>
+<button type="button" id="checkUpdate" style="margin-top:12px">Nach Updates suchen</button>
+<p id="updateStatus" role="status"></p><h3>V.0.1</h3>
 <p><b>Fruchtfolge planen</b> · Wählt beim Anlegen oder Bearbeiten eines Feldes die nächste Frucht aus. Die aktuelle Frucht und eure Häkchen bleiben erhalten.</p>
 <p><b>Früchte schneller erkennen</b> · Alle 25 Früchte haben jetzt ein Symbol. In beiden Übersichten seht ihr die aktuelle und die geplante Frucht nebeneinander.</p>
 </section>
@@ -174,6 +177,7 @@ function resetAdmin(){
 async function manage(action='list',id=null,probe=false){
  const account=user,ticket=++adminSeq
  if(!account)return
+ if(!probe)adminWrites++
  const controls=Array.from($('manage').querySelectorAll('button:not(#closeAdmin),input'))
  controls.forEach(b=>b.disabled=true)
  try{
@@ -196,7 +200,7 @@ async function manage(action='list',id=null,probe=false){
  }catch(e){
  if(ticket!==adminSeq||probe)return
  $('feedback').textContent=e?.message==='UNKNOWN_PLAYER'?'Konto nicht gefunden. Prüfe die ID.':'Adminzugriff fehlgeschlagen. Prüfe die Verbindung und Einrichtung.'
- }finally{controls.forEach(b=>b.disabled=false)}
+ }finally{if(!probe)adminWrites--;controls.forEach(b=>b.disabled=false)}
 }
 $('admin').onclick=()=>{
  $('manage').showModal();$('feedback').textContent='Lade Mitglieder …';manage()
@@ -283,7 +287,7 @@ login.onsubmit=async e=>{
  error(creating?'Registrierung fehlgeschlagen. Prüfe E-Mail, Passwort und die E-Mail-Einstellungen in Supabase.':'Anmeldung fehlgeschlagen. Prüfe E-Mail, Passwort und Kontobestätigung.')
  }finally{a.pass.value='';$('enter').disabled=$('switch').disabled=false}
 }
-$('out').onclick=async()=>{const {error:err}=await api.auth.signOut({scope:'local'});if(err){error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');return}
+$('out').onclick=async()=>{authBusy=true;const {error:err}=await api.auth.signOut({scope:'local'}).finally(()=>{authBusy=false});if(err){error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');return}
  for(const s of [temporary,durable,volatile])s?.removeItem(authKey)
  remember.checked=false;login.reset()}
 function node(parent,tag,value){let el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
@@ -372,5 +376,66 @@ $('cancel').onclick=()=>modal.close()
 $('add').onclick=()=>edit(null)
 Array.from($('tabs').querySelectorAll('button:not(#admin)')).forEach((b,i)=>b.onclick=()=>{tab=i;$('search').value='';render()})
 y.onchange=$('filter').onchange=$('search').oninput=render
+
+// Für zukünftige Releases die Versionsnummer im Button erhöhen.
+const currentVersion=$('version').textContent.trim()
+function newer(a,b){
+ const parse=s=>/^V\.\d+\.\d+(?:\.\d+)?$/.test(s)?s.slice(2).split('.').map(Number):null
+ const x=parse(a),y=parse(b)
+ if(!x||!y)return false
+ for(let i=0;i<3;i++){
+ const delta=(x[i]||0)-(y[i]||0)
+ if(delta)return delta>0
+ }
+ return false
+}
+let checking=false, pending='',lastChecked=0,adminWrites=0,authBusy=false
+function blocked(){
+ return document.hidden||busy||adminWrites>0||authBusy||$('enter').disabled||
+ !!document.querySelector('dialog[open]')||
+ (!login.hidden&&!!(login.elements.email.value||login.elements.pass.value||login.matches(':focus-within')))||
+ !!$('search').value||$('search')===document.activeElement
+}
+function applyUpdate(){
+ if(!pending||blocked()||!navigator.onLine)return
+ const target=new URL(location.href)
+ target.searchParams.set('v',pending.slice(2))
+ target.searchParams.set('release',Date.now().toString())
+ pending=''
+ location.replace(target.href)
+}
+async function checkUpdate(manual=false){
+ if(document.hidden||checking||!navigator.onLine){
+ if(manual&&!navigator.onLine)$('updateStatus').textContent='Offline – bitte später erneut prüfen.'
+ return
+ }
+ if(pending){applyUpdate();return}
+ if(!manual&&Date.now()-lastChecked<15000)return
+ checking=true;lastChecked=Date.now()
+ if(manual)$('updateStatus').textContent='Suche nach Updates …'
+ try{
+ const source=new URL('./index.html',location.href)
+ source.searchParams.set('check',String(lastChecked))
+ const response=await fetch(source,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+ if(!response.ok)throw Error()
+ const html=await response.text()
+ const remote=html.match(/<button\b[^>]*\bid="version"[^>]*>\s*(V\.[\d.]+)\s*</)?.[1]
+ if(!remote||!html.includes('</html>'))throw Error()
+ if(newer(remote,currentVersion)){
+ pending=remote
+ $('updateStatus').textContent=remote+' kommt automatisch, sobald alle Eingaben abgeschlossen sind.'
+ applyUpdate()
+ }else $('updateStatus').textContent='Du nutzt die aktuelle Version.'
+ }catch{$('updateStatus').textContent='Updateprüfung derzeit nicht möglich.'}
+ finally{checking=false}
+}
+$('checkUpdate').onclick=()=>checkUpdate(true)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})
+window.addEventListener('pageshow',()=>checkUpdate())
+window.addEventListener('online',()=>checkUpdate(true))
+window.addEventListener('focus',()=>checkUpdate())
+setInterval(()=>checkUpdate(),300000)
+setInterval(()=>{if(pending)applyUpdate()},2000)
+checkUpdate()
 
 </script></html>
