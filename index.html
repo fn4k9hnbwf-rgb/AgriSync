@@ -48,9 +48,12 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.4 – Das ist neu">V.0.4<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.5 – Das ist neu">V.0.5<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
 <h2 id="newsTitle">Das ist neu</h2>
+<p><b>Unbepflanzte Felder</b> · Geerntet, Gegrubbert und Gepflügt sind als aktueller Zustand wählbar. Die Folgefrucht bleibt sichtbar.</p>
+<p><b>Filter</b> · Findet offene Düngungen und Schnitte, unbepflanzte Felder oder fehlende Folgefrüchte.</p>
+<p><b>Saisonwechsel</b> · Erstellt in der Feldübersicht ein neues Spieljahr mit Vorschau. Das alte Jahr bleibt erhalten.</p><h3>V.0.4</h3>
 <p><b>🌽 Silomais</b> · Ihr könnt Silomais jetzt als aktuelle oder nächste Frucht auswählen.</p>
 <h3>V.0.3</h3>
 <p><b>Sieben neue Früchte</b> · Klee, Luzerne, Ackergras, Humusaktiv, Dinkel, Winterweizen und Wintergerste könnt ihr jetzt als aktuelle oder nächste Frucht auswählen.</p>
@@ -66,14 +69,19 @@ header nav{justify-content:flex-start}
 <main><div id="error" role="alert"></div>
 <form id="login" hidden><img class="brand" alt="AgriSync" src="./logo.png"><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><label class="remember"><input id="remember" type="checkbox" aria-describedby="storageHint">Auf diesem Gerät angemeldet bleiben</label><small id="storageHint">Nur auf deinem eigenen Gerät aktivieren. Ohne Haken gilt die Anmeldung für diesen Tab.</small><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
 <section id="app" hidden><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
-<div id="stats"></div><section id="list"></section></section></main>
+<div class="line" id="fieldTools"><select aria-label="Feldfilter" id="workFilter"><option value="">Alle Felder</option><option value="empty">Unbepflanzt</option><option value="plan">Folgefrucht fehlt</option></select><button id="startSeason">Saisonwechsel</button></div><div id="stats"></div><section id="list"></section></section></main>
+<style>#fieldTools{margin-top:12px}#workFilter{flex:1;max-width:100%}#preview{max-height:30vh;overflow:auto}#preview div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #405045}#preview b{color:var(--lime);text-align:right}#season p{line-height:1.45}#season{width:min(490px,95vw)}</style>
+<dialog id="season"><form id="seasonForm"><h2>Saisonwechsel</h2><p id="summary"></p><label>Neues Spieljahr<input id="targetYear" required maxlength="12"></label>
+<p>Die geplante Frucht wird aktuell. Ohne Planung bleibt die bisherige Frucht oder der Feldzustand bestehen.</p>
+<div id="preview"></div><p>Stickstoffbedarf, Folgeplanung und Häkchen beginnen leer. Das alte Jahr und die Aufgaben bleiben erhalten.</p>
+<nav><button type="button" id="back">Abbrechen</button><button class="green" id="createYear">Neues Jahr anlegen</button></nav></form></dialog>
 <dialog id="manage"><nav><h2>Hofzugang</h2><button id="closeAdmin" aria-label="Schließen">×</button></nav>
 <form id="allowForm"><label>Benutzer-ID deines Freundes<input id="candidate" required autocomplete="off" placeholder="ID hier einfügen"></label>
 <button class="green">Freischalten</button></form>
 <p id="feedback" role="status"></p><h3>Mitglieder</h3><div id="members"></div></dialog>
 <style>#manage{width:min(510px,94%)}#members section{padding:14px 0;border-top:1px solid #48554e;overflow-wrap:anywhere}#members small{display:block;margin:6px 0}#members button{color:#ffb5a9;font-size:14px}#feedback{color:var(--lime)}#admin{color:var(--lime)}</style>
 <dialog id="modal"><form id="form"><nav><h2 id="title"></h2><button type="button" id="cancel">×</button></nav>
-<fieldset id="field"><label>Spieljahr<input name="year" required maxlength="12"></label><label>Feldnummer<input name="num" required maxlength="25"></label><label>Aktuelle Frucht<select name="crop"></select></label><label>Nächste Frucht (optional)<select name="nextCrop"><option value="">Noch offen</option></select></label><label>Stickstoffbedarf (kg/ha)<input name="n" maxlength="24" inputmode="decimal"></label></fieldset>
+<fieldset id="field"><label>Spieljahr<input name="year" required maxlength="12"></label><label>Feldnummer<input name="num" required maxlength="25"></label><label>Aktuelle Frucht oder Feldzustand<select name="crop"></select></label><label>Nächste Frucht (optional)<select name="nextCrop"><option value="">Noch offen</option></select></label><label>Stickstoffbedarf (kg/ha)<input name="n" maxlength="24" inputmode="decimal"></label></fieldset>
 <fieldset id="task"><label>Aufgabe<input name="title" list="presets" required maxlength="100"></label><datalist id="presets"></datalist><label>Feld (optional)<input name="field" maxlength="25"></label><label>Spieler<input name="player" maxlength="50"></label><label>Priorität<select name="priority"><option>Mittel</option><option>Hoch</option><option>Niedrig</option></select></label><label>Notiz<input name="note" maxlength="400"></label></fieldset>
 <nav><button type="button" id="remove">Löschen</button><button class="green">Speichern</button></nav></form></dialog>
 <style>fieldset{border:0;padding:0}fieldset label{display:block;margin:14px 0}#tabs #admin{flex:0 0 auto;padding-inline:16px;border-color:#789949;background:#233322}
@@ -230,7 +238,7 @@ async function refresh(year){
  if(ticket!==seq)return
  if(member.error)throw member.error
  if(!member.data){
- ready=false;rows={};$('app').hidden=$('tabs').hidden=true;modal.close();$('list').replaceChildren()
+ ready=false;rows={};$('app').hidden=$('tabs').hidden=true;modal.close();season.close();$('list').replaceChildren()
  $('status').textContent='Freigabe ausstehend';error('Dein Konto ist angemeldet. Teile dem Hofbesitzer privat diese Benutzer-ID mit: '+user+' · Die Seite schaltet sich nach der Freigabe automatisch frei.');return
  }
  const next={}
@@ -248,11 +256,78 @@ async function refresh(year){
  }catch{if(ticket===seq){ready=false;error('Abgleich fehlgeschlagen. Verbindung und Supabase-Einrichtung prüfen.')}}
  status()
 }
+const states=['Geerntet','Gegrubbert','Gepflügt']
+Object.assign(cropIcons,{'Geerntet':'🌾','Gegrubbert':'🟤','Gepflügt':'🟫'})
+const stateGroup=document.createElement('optgroup')
+stateGroup.label='Unbepflanzt'
+for(const s of states)stateGroup.append(new Option(cropIcons[s]+' '+s,s))
+const cropGroup=document.createElement('optgroup')
+cropGroup.label='Feldfrüchte'
+cropGroup.append(...Array.from(f.elements.crop.options))
+f.elements.crop.append(stateGroup,cropGroup)
+f.elements.crop.value='Weizen'
+const workFilter=$('workFilter'),season=$('season')
+for(const s of states)workFilter.add(new Option(s,s))
+for(const [prefix,name,n] of [['d','Düngung',3],['m','Schnitt',5]]){
+ for(let i=1;i<=n;i++)workFilter.add(new Option(i+'. '+name+' offen',prefix+i))
+}
+function matchesWork(r,k){
+ if(!k)return true
+ if(k==='empty')return states.includes(r.crop)
+ if(k==='plan')return !nextCrop(r)
+ if(states.includes(k))return r.crop===k
+ if(k.startsWith('m'))return mowable.has(r.crop)&&!r[k]
+ return !r[k]
+}
+workFilter.onchange=()=>render()
+function seasonRows(data,year){
+ return Object.values(data).filter(r=>!r.task&&r.year===year)
+ .sort((a,b)=>a.num.localeCompare(b.num,'de',{numeric:true}))
+ .map(r=>({num:r.num,crop:nextCrop(r)||r.crop,planned:!!nextCrop(r),id:r.id,rev:r.rev}))
+}
+function newFields(plan,year){
+ return plan.map(p=>({task:false,year,num:p.num,crop:p.crop,field:null,n:'',
+ d1:false,d2:false,d3:false,m1:false,m2:false,m3:false,m4:false,m5:false}))
+}
+let plan=[],sourceYear=''
+$('startSeason').onclick=()=>{
+ if(!ready||busy)return
+ sourceYear=y.value
+ plan=seasonRows(rows,sourceYear)
+ if(!plan.length)return
+ $('summary').textContent='Jahr '+sourceYear+' · Alle '+plan.length+' Felder übernehmen, auch ausgeblendete.'
+ $('targetYear').value=/^\d{1,11}$/.test(sourceYear)?String(Number(sourceYear)+1):''
+ $('preview').replaceChildren()
+ for(const p of plan){
+ const line=node($('preview'),'div','')
+ node(line,'span','Feld '+p.num)
+ node(line,'b',p.crop+(p.planned?'':' · unverändert'))
+ }
+ season.showModal()
+}
+$('back').onclick=()=>season.close()
+$('seasonForm').onsubmit=async e=>{
+ e.preventDefault()
+ const year=$('targetYear').value.trim()
+ if(!year||!ready||busy)return
+ if(Object.values(rows).some(r=>!r.task&&r.year===year))return alert('In diesem Jahr gibt es schon Felder. Wähle ein leeres Jahr.')
+ if(JSON.stringify(plan)!==JSON.stringify(seasonRows(rows,sourceYear)))return alert('Feldplanung geändert. Bitte Vorschau neu öffnen.')
+ busy=true;status();$('createYear').disabled=true
+ try{
+ const {error:err}=await api.from(table).insert(newFields(plan,year))
+ if(err)throw err
+ season.close();workFilter.value='';$('search').value=''
+ await refresh(year)
+ if(ready)render(year)
+ }catch(err){alert(err.code==='23505'?'Ein Feld existiert bereits.':'Bitte den Stand im Zieljahr und die Verbindung prüfen.')}
+ finally{busy=false;status();$('createYear').disabled=false}
+}
+
 api.auth.onAuthStateChange((event,session)=>{
  const uid=session?.user.id||null
  if(uid===user&&event!=='INITIAL_SESSION')return
  if(event==='SIGNED_OUT')remember.checked=false
- resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close()
+ resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close();season.close()
  if(channel){api.removeChannel(channel);channel=null}
  $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
  $('app').hidden=$('tabs').hidden=true;$('out').hidden=!user;$('login').hidden=!!user;status();error('')
@@ -306,6 +381,9 @@ function render(preferred){
  y.hidden=jobs();$('filter').hidden=!jobs();$('add').textContent=jobs()?'+ Aufgabe':'+ Feld'
  Array.from($('tabs').querySelectorAll('button:not(#admin)')).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)))
  list.replaceChildren();$('stats').replaceChildren()
+ $('fieldTools').hidden=jobs()
+ $('startSeason').hidden=tab!==1
+ $('startSeason').disabled=!all.some(r=>!r.task&&r.year===y.value)
  let data=all.filter(r=>jobs()?r.task:!r.task&&r.year===y.value)
  if(jobs()){
  const done=data.filter(r=>r.done).length
@@ -316,6 +394,7 @@ function render(preferred){
  data=data.filter(r=>!filter||!!r.done===(filter===2)).sort((a,b)=>rank(a)-rank(b))
  }else data.sort((a,b)=>String(a.num).localeCompare(String(b.num),'de',{numeric:true}))
  for(const r of data){
+ if(!jobs()&&!matchesWork(r,workFilter.value))continue
  if(![r.num,r.crop,r.title,r.player,r.field,r.note].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue
  const card=node(list,'article',''),top=node(card,'nav','')
  node(top,'h2',jobs()?r.title:'Feld '+r.num)
@@ -327,7 +406,7 @@ function render(preferred){
  node(card,'button',r.done?'✓ Erledigt · wieder öffnen':'Als erledigt markieren').onclick=()=>change(r,'done',!r.done)
  }else{
  const rotation=node(card,'div','');rotation.className='rotation'
- cropBlock(rotation,'Aktuell',r.crop)
+ cropBlock(rotation,states.includes(r.crop)?'Unbepflanzt':'Aktuell',r.crop)
  if(nextCrop(r)){
  const arrow=node(rotation,'span','→');arrow.setAttribute('aria-hidden','true')
  cropBlock(rotation,'Nächste Frucht',nextCrop(r))
@@ -352,6 +431,7 @@ function edit(r){
  $('title').textContent=(jobs()?'Aufgabe':'Feld')+(r?' bearbeiten':' hinzufügen')
  for(const id of ['field','task'])$(id).disabled=$(id).hidden=(id==='task')!==jobs()
  f.elements.year.value=y.value
+ if(!r)f.elements.crop.value="Weizen"
  if(r)for(const e of f.elements)if(e.name&&r[e.name]!=null)e.value=r[e.name]
  if(!jobs())f.elements.nextCrop.value=nextCrop(r)
  modal.showModal()
@@ -368,6 +448,7 @@ async function change(r,key,value){
  if(err)throw err
  if(!data.length){modal.close();alert('Eintrag geändert oder gelöscht. Bitte erneut öffnen.')}
  else modal.close()
+ if(key==='save'&&!jobs()){workFilter.value='';$('search').value=''}
  await refresh(value?.year)
  }catch(e){alert(e.code==='23505'?'Dieses Feld existiert im Jahr bereits.':'Speichern fehlgeschlagen. Verbindung und Rechte prüfen.')}
  finally{busy=false;status();render()}
