@@ -21,6 +21,9 @@ dialog{width:min(420px,94%);color:inherit}dialog::backdrop{background:#101a18aa}
 :root{color-scheme:dark;--lime:#ade25b}body{background:#101514;color:#f2f5ee}header{border:0;background:linear-gradient(115deg,#18221f,#28352b)}strong:before{color:#ee573f}strong i,article b{color:var(--lime)}button,select,input,.steps span{background:#303b36;border-color:#465249}article,dialog,#login{background:#1e2824;border-color:#39453f}article p{color:#bdcbc2}.green,.steps input:checked+span,button[aria-pressed=true]{background:var(--lime);color:#15200f}#remove,#error{color:#ff9082}#login{max-width:400px;margin:6vh auto;padding:24px;border-radius:16px}#tabs{display:flex;gap:6px;margin-top:24px}#tabs button{flex:1;font-size:clamp(11px,2.8vw,15px);padding:14px 2px}progress{width:100%;accent-color:var(--lime)}[hidden]{display:none!important}form select{width:100%}#error{margin:10px 0;overflow-wrap:anywhere}#hint{line-height:1.55;color:#b9cbbf}#login nav button{flex:auto}article button{font-size:14px}#search{flex:1;width:130px}#stats{margin-top:16px}button:hover{filter:brightness(1.15)}@media(max-width:520px){main,header>div{padding:14px}#tabs{gap:3px}#tabs button:first-child{flex:1.55}}
 header strong{display:flex;align-items:center;font-size:clamp(17px,4vw,25px)}
 header strong:before{content:none}header strong img{margin-right:9px;border-radius:11px}
+#login .remember{display:flex;align-items:center;gap:10px;font-size:15px;margin-bottom:6px;cursor:pointer}
+#remember{width:20px;height:20px;flex-shrink:0;margin:0;accent-color:var(--lime)}
+#storageHint{display:block;color:#a8b8b0;line-height:1.45;margin-left:30px}
 #login{margin:3vh auto;padding-top:12px;background:linear-gradient(#0b1010 135px,#1e2824 225px)}
 .brand{display:block;width:176px;max-width:85%;margin:0 auto 6px;mix-blend-mode:lighten}
 @media(max-width:450px){header nav{gap:6px}header strong img{width:34px;height:34px;margin-right:5px}#out{font-size:13px;padding:8px}#status{font-size:11px}}
@@ -28,7 +31,7 @@ header strong:before{content:none}header strong img{margin-right:9px;border-radi
 <header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <div id="tabs" hidden><button>Stickstoffübersicht</button><button>Feldübersicht</button><button>To-do-Liste</button><button id="admin" aria-haspopup="dialog" aria-controls="manage" hidden>Admin</button></div></div></header>
 <main><div id="error" role="alert"></div>
-<form id="login" hidden><img class="brand" alt="AgriSync" src="./logo.png"><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
+<form id="login" hidden><img class="brand" alt="AgriSync" src="./logo.png"><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><label class="remember"><input id="remember" type="checkbox" aria-describedby="storageHint">Auf diesem Gerät angemeldet bleiben</label><small id="storageHint">Nur auf deinem eigenen Gerät aktivieren. Ohne Haken gilt die Anmeldung für diesen Tab.</small><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
 <section id="app" hidden><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
 <div id="stats"></div><section id="list"></section></section></main>
 <dialog id="manage"><nav><h2>Hofzugang</h2><button id="closeAdmin" aria-label="Schließen">×</button></nav>
@@ -55,7 +58,42 @@ const key='sb_publishable_IOlNQ0ZDaXM4EYpDLFMscw_U1I-86fZ'
 if(!window.supabase||!url.startsWith('https://')||url.includes('PROJEKT')||!key.startsWith('sb_publishable_')||key.includes('HIER_ERSETZEN')){
  $('status').textContent='Einrichtung fehlt';error('Internetverbindung und Supabase-Bibliothek prüfen.');throw Error('Konfiguration fehlt')
 }
-const api=window.supabase.createClient(url,key,{auth:{storageKey:'agrisync-'+new URL(url).hostname,detectSessionInUrl:false}})
+const authKey='agrisync-'+new URL(url).hostname
+const remember=$('remember')
+let vault, durable, temporary
+function available(name){
+ try{
+ const s=window[name],test=authKey+'-test'
+ s.setItem(test,'1');s.removeItem(test);return s
+ }catch{return null}
+}
+durable=available('localStorage')
+temporary=available('sessionStorage')
+const memory=new Map()
+const volatile={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
+vault=temporary?.getItem(authKey)?temporary:durable?.getItem(authKey)?durable:temporary||volatile
+remember.checked=!!durable&&vault===durable
+remember.disabled=!durable
+if(!durable)$('storageHint').textContent='Dauerhafte Anmeldung ist in diesem Browser blockiert.'
+if(!temporary&&durable)$('storageHint').textContent='Ohne Haken endet die Anmeldung schon beim Neuladen.'
+const authStorage={
+ getItem(k){return vault.getItem(k)},
+ setItem(k,v){
+   vault.setItem(k,v)
+   if(k===authKey){
+     const other=vault===durable?temporary:durable
+     other?.removeItem(k)
+   }
+ },
+ removeItem(k){vault.removeItem(k)}
+}
+function chooseStorage(){
+ vault=remember.checked&&durable?durable:temporary||volatile
+}
+const api=window.supabase.createClient(url,key,{auth:{
+ storageKey:authKey,storage:authStorage,persistSession:true,
+ autoRefreshToken:true,detectSessionInUrl:false
+}})
 const table='agri_entries'
 let rows={},tab=0,ready=false,original=null,busy=false,user=null,channel=null,live=false,seq=0
 const jobs=()=>tab===2
@@ -136,6 +174,7 @@ async function refresh(year){
 api.auth.onAuthStateChange((event,session)=>{
  const uid=session?.user.id||null
  if(uid===user&&event!=='INITIAL_SESSION')return
+ if(event==='SIGNED_OUT')remember.checked=false
  resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close()
  if(channel){api.removeChannel(channel);channel=null}
  $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
@@ -167,6 +206,7 @@ login.onsubmit=async e=>{
  if(creating&&credentials.password.length<10)return error('Bitte mindestens 10 Zeichen wählen.')
  $('enter').disabled=$('switch').disabled=true;error('')
  try{
+ chooseStorage()
  const {data,error:err}=creating?await api.auth.signUp(credentials):await api.auth.signInWithPassword(credentials)
  if(err)throw err
  if(creating&&!data.session){
@@ -177,7 +217,9 @@ login.onsubmit=async e=>{
  error(creating?'Registrierung fehlgeschlagen. Prüfe E-Mail, Passwort und die E-Mail-Einstellungen in Supabase.':'Anmeldung fehlgeschlagen. Prüfe E-Mail, Passwort und Kontobestätigung.')
  }finally{a.pass.value='';$('enter').disabled=$('switch').disabled=false}
 }
-$('out').onclick=async()=>{const {error:err}=await api.auth.signOut({scope:'local'});if(err)error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.')}
+$('out').onclick=async()=>{const {error:err}=await api.auth.signOut({scope:'local'});if(err){error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');return}
+ for(const s of [temporary,durable,volatile])s?.removeItem(authKey)
+ remember.checked=false;login.reset()}
 function node(parent,tag,value){let el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 function render(preferred){
  const all=Object.entries(rows).map(([id,r])=>({...r,id})),list=$('list'),old=typeof preferred==="string"?preferred:y.value
