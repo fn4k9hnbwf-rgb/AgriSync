@@ -48,9 +48,12 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.2 – Das ist neu">V.0.2<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.3 – Das ist neu">V.0.3<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
 <h2 id="newsTitle">Das ist neu</h2>
+<p><b>Sieben neue Früchte</b> · Klee, Luzerne, Ackergras, Humusaktiv, Dinkel, Winterweizen und Wintergerste könnt ihr jetzt als aktuelle oder nächste Frucht auswählen.</p>
+<p><b>Mähgänge</b> · Auch bei Klee, Luzerne und Ackergras könnt ihr fünf Schnitte pro Spieljahr abhaken.</p>
+<h3>V.0.2</h3>
 <p><b>Automatische Updates</b> · AgriSync sucht beim Öffnen und während der Nutzung nach neuen Versionen. Offene Eingaben haben Vorrang.</p>
 <button type="button" id="checkUpdate" style="margin-top:12px">Nach Updates suchen</button>
 <p id="updateStatus" role="status"></p><h3>V.0.1</h3>
@@ -91,8 +94,10 @@ document.addEventListener('keydown',e=>{
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module">
 const $=id=>document.getElementById(id), f=$('form'), y=$('year'), modal=$('modal')
-const crops='Weizen,Gerste,Hafer,Raps,Sorghumhirse,Trauben,Oliven,Sonnenblumen,Sojabohnen,Mais,Kartoffeln,Langkornreis,Reis,Zuckerrüben,Zuckerrohr,Gras,Karotten,Rote Beete,Pastinaken,Spinat,Buschbohnen,Erbsen,Ölrettich,Baumwolle,Pappeln'.split(',')
+const crops='Weizen,Winterweizen,Gerste,Wintergerste,Dinkel,Hafer,Raps,Sorghumhirse,Trauben,Oliven,Sonnenblumen,Sojabohnen,Mais,Kartoffeln,Langkornreis,Reis,Zuckerrüben,Zuckerrohr,Gras,Ackergras,Klee,Luzerne,Humusaktiv,Karotten,Rote Beete,Pastinaken,Spinat,Buschbohnen,Erbsen,Ölrettich,Baumwolle,Pappeln'.split(',')
+const mowable=new Set(['Gras','Ackergras','Klee','Luzerne'])
 const cropIcons={
+ Winterweizen:'🌾',Wintergerste:'🌾',Dinkel:'🌾',Ackergras:'🌿',Klee:'☘️',Luzerne:'🪻',Humusaktiv:'🌱',
  Weizen:'🌾',Gerste:'🌾',Hafer:'🌾',Raps:'🌼',Sorghumhirse:'🌾',Trauben:'🍇',Oliven:'🫒',
  Sonnenblumen:'🌻',Sojabohnen:'🫘',Mais:'🌽',Kartoffeln:'🥔',Langkornreis:'🌾',Reis:'🌾',
  Zuckerrüben:'🌱',Zuckerrohr:'🎋',Gras:'🌿',Karotten:'🥕','Rote Beete':'🌱',Pastinaken:'🥕',
@@ -103,7 +108,7 @@ function cropBlock(parent,label,name){
  const icon=node(item,'div','')
  icon.className='cropIcon'
  icon.setAttribute('aria-hidden','true')
- if(name==='Gras'){
+ if(name==='Gras'||name==='Ackergras'){
  icon.innerHTML='<svg viewBox="0 0 56 48" width="46" height="40" fill="none" aria-hidden="true"><path fill="#539d37" d="M12 43Q13 30 2 17Q18 22 22 43M32 43Q38 17 53 13Q44 26 43 43"/><path fill="#9bda4a" d="M18 43Q22 25 14 6Q30 19 29 43M28 43Q29 14 43 2Q35 23 37 43"/><path fill="#c8f76d" d="M21 43Q20 33 12 27Q24 29 27 43M32 43Q36 29 46 26L37 43"/><path stroke="#78bd35" stroke-width="3" stroke-linecap="round" d="M8 43H48"/></svg>'
  }else icon.textContent=cropIcons[name]||'🌱'
  node(item,'small',label)
@@ -328,7 +333,7 @@ function render(preferred){
  if(tab===1)continue
  node(card,'b','Stickstoffbedarf · '+(r.n?r.n+' kg/ha':'–'))
  for(const [name,k,count] of [['Düngung','d',3],['Gemäht','m',5]]){
- if(k==='m'&&r.crop!=='Gras')continue
+ if(k==='m'&&!mowable.has(r.crop))continue
  node(card,'h3',name);const group=node(card,'div','');group.className='steps'
  for(let i=1;i<=count;i++){
  const key=k+i,l=node(group,'label',''),c=node(l,'input','')
