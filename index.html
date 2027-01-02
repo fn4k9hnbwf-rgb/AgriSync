@@ -48,9 +48,9 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.8 – Das ist neu">V.0.8<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.9 – Das ist neu">V.0.9<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
-<h2 id="newsTitle">Das ist neu</h2><p><b>Hofkredite</b> · Speichert Kredite für 1 bis 24 Spielmonate, tragt eure tatsächlichen Zahlungen ein und korrigiert sie bei Bedarf. Jeder Euro reduziert die Restschuld.</p><h3>V.0.7</h3><p><b>Monatsraten</b> · Vergleicht eure Wunschlaufzeit mit einer Empfehlung für 1 bis 24 Spielmonate.</p><h3>V.0.6</h3><p><b>Kreditplaner</b> · Unter Finanzen könnt ihr Zinsen und Laufzeit vorschlagen lassen und Jahresraten vergleichen.</p><h3>V.0.5</h3>
+<h2 id="newsTitle">Das ist neu</h2><p><b>Kredit direkt anlegen</b> · Unter „Meine Kredite“ könnt ihr mit „+ Kredit“ Zweck, Summe und Laufzeit direkt speichern. Der Planer bleibt optional.</p><h3>V.0.8</h3><p><b>Hofkredite</b> · Speichert Kredite für 1 bis 24 Spielmonate, tragt eure tatsächlichen Zahlungen ein und korrigiert sie bei Bedarf. Jeder Euro reduziert die Restschuld.</p><h3>V.0.7</h3><p><b>Monatsraten</b> · Vergleicht eure Wunschlaufzeit mit einer Empfehlung für 1 bis 24 Spielmonate.</p><h3>V.0.6</h3><p><b>Kreditplaner</b> · Unter Finanzen könnt ihr Zinsen und Laufzeit vorschlagen lassen und Jahresraten vergleichen.</p><h3>V.0.5</h3>
 <p><b>Unbepflanzte Felder</b> · Geerntet, Gegrubbert und Gepflügt sind als aktueller Zustand wählbar. Die Folgefrucht bleibt sichtbar.</p>
 <p><b>Filter</b> · Findet offene Düngungen und Schnitte, unbepflanzte Felder oder fehlende Folgefrüchte.</p>
 <p><b>Saisonwechsel</b> · Erstellt in der Feldübersicht ein neues Spieljahr mit Vorschau. Das alte Jahr bleibt erhalten.</p><h3>V.0.4</h3>
@@ -75,6 +75,15 @@ header nav{justify-content:flex-start}
 <p>Jeder eingetragene Euro senkt die Restschuld um einen Euro. Die Zinsen im Planer dienen nur zum Vergleich.</p>
 <div id="loanStatus" role="status"></div><div id="contracts"></div>
 </section>
+<dialog id="directDialog"><form id="directForm">
+<h2>Kredit direkt anlegen</h2>
+<p>Der Kredit wird für alle Hofmitglieder sichtbar. Ihr tragt eure Zahlungen jeden Monat selbst ein.</p>
+<label>Verwendungszweck<input id="directPurpose" autofocus required maxlength="120" placeholder="z. B. Feldhäcksler"></label>
+<label>Kreditbetrag in €<input id="directAmount" required inputmode="decimal" maxlength="20" placeholder="500.000"></label>
+<label>Laufzeit in Spielmonaten<select id="directTerm"></select></label>
+<p id="directError" role="alert" style="color:#ff998b"></p>
+<nav><button id="cancelDirect" type="button">Abbrechen</button><button id="saveDirect" type="submit" class="green">Kredit speichern</button></nav>
+</form></dialog>
 <dialog id="payDialog"><form id="payForm">
 <nav><h2 id="payTitle">Zahlung</h2><button id="payCancel" type="button">Schließen</button></nav>
 <p id="payInfo"></p><label>In diesem Monat insgesamt gezahlt (€)<input required inputmode="decimal" id="paid" placeholder="z. B. 50.000" maxlength="20"></label>
@@ -490,7 +499,7 @@ function remainingAfter(r,i,n){
  return outstanding(r)+(r.payments[i]??0)-(n??0)
 }
 function resetLedger(){
- loanSeq++;ledgerRows=[];selection=null;$('contracts').replaceChildren();$('payDialog').close()
+ $('directDialog').close();$('directForm').reset();loanSeq++;ledgerRows=[];selection=null;$('contracts').replaceChildren();$('payDialog').close()
  $('loanStatus').textContent='';switchBank(false)
 }
 function switchBank(active){
@@ -500,7 +509,42 @@ function switchBank(active){
 }
 $('plannerBtn').onclick=()=>switchBank(false)
 $('ledgerBtn').onclick=()=>switchBank(true)
-$('newLoan').onclick=()=>{switchBank(false);$('loanForm').reset();$('purpose').focus()}
+for(let m=1;m<=24;m++)$('directTerm').add(new Option(duration(m),String(m),m===12,m===12))
+$('newLoan').onclick=()=>{
+ $('directForm').reset()
+ $('directError').textContent=''
+ $('directDialog').showModal()
+}
+$('cancelDirect').onclick=()=>$('directDialog').close()
+$('directForm').onsubmit=async e=>{
+ e.preventDefault()
+ const purpose=$('directPurpose').value.trim(),principal=cents($('directAmount').value),months=Number($('directTerm').value)
+ const feedback=$('directError')
+ feedback.textContent=''
+ if(!purpose||!Number.isSafeInteger(principal)||principal<100||principal>99999999900||!Number.isInteger(months)||months<1||months>24){
+ feedback.textContent='Gib einen Zweck, einen Betrag zwischen 1 und 999.999.999 € und 1 bis 24 Monate ein.'
+ return
+ }
+ if(!ready||busy||booking){feedback.textContent='Bitte warte, bis die Verbindung bereit ist.';return}
+ if(!confirm(purpose+' · '+money(principal)+' über '+duration(months)+' als gemeinsamen Hofkredit speichern?'))return
+ $('saveDirect').disabled=true
+ try{
+ if(await storeLoan(purpose,principal,months))$('directDialog').close()
+ else feedback.textContent='Speicherung nicht bestätigt. Bitte vor einem neuen Versuch die Kreditliste prüfen.'
+ }finally{$('saveDirect').disabled=false}
+}
+async function storeLoan(purpose,principal,months){
+ if(!ready||booking||busy)return false
+ booking=true;busy=true;status()
+ try{
+ const {error:err}=await api.from(loanTable).insert({purpose,principal,months,payments:Array(months).fill(null)})
+ if(err)throw err
+ switchBank(true)
+ return true
+ }catch{return false}
+ finally{booking=false;busy=false;status()}
+}
+
 async function readLoans(){
  if(!user||!ready||$('ledger').hidden)return
  const ticket=++loanSeq
@@ -581,13 +625,8 @@ $('bookLoan').onclick=async()=>{
  if(!loan||booking||busy||!ready)return
  const months=Number($('term').value),principal=loan.amount*100,purpose=loan.purpose
  if(!confirm(purpose+' · '+money(principal)+' über '+duration(months)+' für euren Hof speichern? Nur Tilgung, keine automatischen Zinsen.'))return
- booking=true;busy=true;status()
- try{
- const {error:err}=await api.from(loanTable).insert({purpose,principal,months,payments:Array(months).fill(null)})
- if(err)throw err
- $('loanForm').reset();switchBank(true)
- }catch{alert('Bitte prüfe unter „Meine Kredite“, ob der Kredit gespeichert wurde. Ist die Kredittabelle eingerichtet?')}
- finally{booking=false;busy=false;status()}
+ if(await storeLoan(purpose,principal,months))$('loanForm').reset()
+ else alert('Bitte prüfe unter „Meine Kredite“, ob der Kredit gespeichert wurde.')
 }
 
 api.auth.onAuthStateChange((event,session)=>{
