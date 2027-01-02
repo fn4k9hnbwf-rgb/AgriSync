@@ -48,9 +48,9 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.7 – Das ist neu">V.0.7<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.8 – Das ist neu">V.0.8<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
-<h2 id="newsTitle">Das ist neu</h2><p><b>Monatsraten</b> · Vergleicht eure Wunschlaufzeit mit einer Empfehlung für 1 bis 24 Spielmonate.</p><h3>V.0.6</h3><p><b>Kreditplaner</b> · Unter Finanzen könnt ihr Zinsen und Laufzeit vorschlagen lassen und Jahresraten vergleichen.</p><h3>V.0.5</h3>
+<h2 id="newsTitle">Das ist neu</h2><p><b>Hofkredite</b> · Speichert Kredite für 1 bis 24 Spielmonate, tragt eure tatsächlichen Zahlungen ein und korrigiert sie bei Bedarf. Jeder Euro reduziert die Restschuld.</p><h3>V.0.7</h3><p><b>Monatsraten</b> · Vergleicht eure Wunschlaufzeit mit einer Empfehlung für 1 bis 24 Spielmonate.</p><h3>V.0.6</h3><p><b>Kreditplaner</b> · Unter Finanzen könnt ihr Zinsen und Laufzeit vorschlagen lassen und Jahresraten vergleichen.</p><h3>V.0.5</h3>
 <p><b>Unbepflanzte Felder</b> · Geerntet, Gegrubbert und Gepflügt sind als aktueller Zustand wählbar. Die Folgefrucht bleibt sichtbar.</p>
 <p><b>Filter</b> · Findet offene Düngungen und Schnitte, unbepflanzte Felder oder fehlende Folgefrüchte.</p>
 <p><b>Saisonwechsel</b> · Erstellt in der Feldübersicht ein neues Spieljahr mit Vorschau. Das alte Jahr bleibt erhalten.</p><h3>V.0.4</h3>
@@ -69,6 +69,36 @@ header nav{justify-content:flex-start}
 <main><div id="error" role="alert"></div>
 <form id="login" hidden><img class="brand" alt="AgriSync" src="./logo.png"><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><label class="remember"><input id="remember" type="checkbox" aria-describedby="storageHint">Auf diesem Gerät angemeldet bleiben</label><small id="storageHint">Nur auf deinem eigenen Gerät aktivieren. Ohne Haken gilt die Anmeldung für diesen Tab.</small><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
 <section id="app" hidden><section id="bank" hidden>
+<nav id="loanTabs"><button id="plannerBtn" aria-pressed="true">Kreditplaner</button><button id="ledgerBtn" aria-pressed="false">Meine Kredite</button></nav>
+<section id="ledger" hidden>
+<div class="line"><h2>Hofkredite</h2><button class="green" id="newLoan">+ Kredit</button></div>
+<p>Jeder eingetragene Euro senkt die Restschuld um einen Euro. Die Zinsen im Planer dienen nur zum Vergleich.</p>
+<div id="loanStatus" role="status"></div><div id="contracts"></div>
+</section>
+<dialog id="payDialog"><form id="payForm">
+<nav><h2 id="payTitle">Zahlung</h2><button id="payCancel" type="button">Schließen</button></nav>
+<p id="payInfo"></p><label>In diesem Monat insgesamt gezahlt (€)<input required inputmode="decimal" id="paid" placeholder="z. B. 50.000" maxlength="20"></label>
+<p id="afterPay" aria-live="polite"></p><p id="payError" role="alert"></p>
+<nav><button type="button" id="clearPay">Eintrag entfernen</button><button class="green" id="savePay">Speichern</button></nav>
+</form></dialog>
+<style>
+#loanTabs{background:#121c18;padding:5px;border-radius:12px;margin-bottom:16px}
+#loanTabs button{flex:1;padding:13px 3px;font-size:14px}
+#bank #loanStatus{color:#ffd090;margin:14px 0}
+#bank #payError{color:#ff9883}
+#bank #afterPay{color:var(--lime);font-weight:bold}
+#contracts h2{overflow-wrap:anywhere}
+#contracts .balance{font-size:clamp(24px,6vw,34px);color:var(--lime);font-weight:750;margin:4px 0}
+#contracts .instalment{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:4px;width:100%;text-align:right;padding:13px 5px;border:0;border-bottom:1px solid #39483f;border-radius:0;background:transparent;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#contracts .instalment span:first-child{text-align:left}
+#contracts button.instalment:hover{background:#293b30}
+#contracts .paid{color:var(--lime)}
+#contracts .labels{font-size:12px;color:#b8cdbb}
+#contracts progress{margin:12px 0}
+#bank button:disabled{opacity:.55}
+#bookLoan{margin-top:12px}
+</style>
+<section id="planner">
 <article><h2>Kreditplaner</h2>
 <p>Vergleicht eure Wunschrate mit dem Vorschlag für euren Hof. Alle Beträge sind Spielgeld.</p>
 <form id="loanForm">
@@ -83,13 +113,13 @@ header nav{justify-content:flex-start}
 <div id="metrics"></div>
 <p id="reason"></p>
 <label>Monatsplan anzeigen für<select id="term"></select></label>
-<p id="totals"></p>
+<button class="green" id="bookLoan">Als Hofkredit speichern</button><p>Die gewählte Laufzeit und Kreditsumme werden übernommen. Zinsen bleiben eine Vorschau.</p><p id="totals"></p>
 <details open><summary>Monatlicher Tilgungsplan</summary>
 <div style="overflow:auto"><table><thead><tr><th>Monat</th><th>Tilgung</th><th>Zinsen</th><th>Rate</th><th>Restschuld</th></tr></thead><tbody id="schedule"></tbody></table></div></details>
 <p>Die Monatsrate bleibt gleich, bis auf den Rundungsausgleich im letzten Monat. Jeden Monat wird ein Zwölftel des Jahreszinses auf die Restschuld berechnet.</p>
 <button id="sharePlan">Vorschlag kopieren</button><p id="shareStatus" role="status"></p>
 </article>
-<p>Nur Vorschau auf diesem Gerät. Es wird kein Kredit gebucht.</p></section>
+<p>Der Plan bleibt privat, bis ihr einen Hofkredit anlegt.</p></section></section>
 <style>
 #bank{max-width:760px;margin:auto}#bank article{margin-bottom:16px}
 #bank p{font-size:14px;line-height:1.55;color:#bdcbc2}#bank #loanError{color:#ff9883}
@@ -273,7 +303,7 @@ async function refresh(year){
  if(ticket!==seq)return
  if(member.error)throw member.error
  if(!member.data){
- ready=false;rows={};$('app').hidden=$('tabs').hidden=true;modal.close();season.close();$('list').replaceChildren()
+ resetLedger();ready=false;rows={};$('app').hidden=$('tabs').hidden=true;modal.close();season.close();$('list').replaceChildren()
  $('status').textContent='Freigabe ausstehend';error('Dein Konto ist angemeldet. Teile dem Hofbesitzer privat diese Benutzer-ID mit: '+user+' · Die Seite schaltet sich nach der Freigabe automatisch frei.');return
  }
  const next={}
@@ -405,6 +435,7 @@ function clearLoan(){
 function showOffer(){
  const {amount,purpose,kind,bp,months,target,cap,wish}=loan
  const term=Number($('term').value),plan=schedule(amount,bp,term)
+ $('bookLoan').textContent='Hofkredit anlegen · '+duration(term)
  const interest=plan.reduce((sum,row)=>sum+row[2],0)
  const rate=(bp/100).toLocaleString('de-DE')+' % pro Jahr'
  $('offer').hidden=false;$('shareStatus').textContent=''
@@ -444,11 +475,126 @@ $('sharePlan').onclick=async()=>{
  catch{window.prompt('Vorschlag kopieren',summaryText)}
 }
 
+const loanTable='agri_loans'
+let loanSeq=0,ledgerRows=[],selection=null,booking=false
+function outstanding(r){return r.principal-r.payments.reduce((a,b)=>a+(b??0),0)}
+function cents(text){
+ const raw=text.trim().replace(/\s*€$/,'')
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw))return NaN
+ const [a,b='']=raw.replaceAll('.','').split(',')
+ const n=Number(a)*100+Number(b.padEnd(2,'0'))
+ return Number.isSafeInteger(n)?n:NaN
+}
+function remainingAfter(r,i,n){
+ if(n!==null&&(!Number.isSafeInteger(n)||n<0))return NaN
+ return outstanding(r)+(r.payments[i]??0)-(n??0)
+}
+function resetLedger(){
+ loanSeq++;ledgerRows=[];selection=null;$('contracts').replaceChildren();$('payDialog').close()
+ $('loanStatus').textContent='';switchBank(false)
+}
+function switchBank(active){
+ $('ledger').hidden=!active;$('planner').hidden=active
+ $('plannerBtn').setAttribute('aria-pressed',String(!active));$('ledgerBtn').setAttribute('aria-pressed',String(active))
+ if(active)readLoans()
+}
+$('plannerBtn').onclick=()=>switchBank(false)
+$('ledgerBtn').onclick=()=>switchBank(true)
+$('newLoan').onclick=()=>{switchBank(false);$('loanForm').reset();$('purpose').focus()}
+async function readLoans(){
+ if(!user||!ready||$('ledger').hidden)return
+ const ticket=++loanSeq
+ if(!ledgerRows.length)$('loanStatus').textContent='Lade Kredite …'
+ try{
+ const {data,error:err}=await api.from(loanTable).select('*').order('created_at',{ascending:false})
+ if(ticket!==loanSeq)return
+ if(err)throw err
+ $('loanStatus').textContent=data.length?'':'Noch keine Hofkredite. Wähle „+ Kredit“.'
+ if(JSON.stringify(data)===JSON.stringify(ledgerRows))return
+ ledgerRows=data;drawLedger()
+ }catch{if(ticket===loanSeq)$('loanStatus').textContent='Kredite konnten nicht geladen werden. Prüfe Verbindung und Kredittabelle in Supabase.'}
+}
+setInterval(()=>{if(!document.hidden&&tab===3&&!busy)readLoans()},12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab===3)readLoans()})
+function drawLedger(){
+ const list=$('contracts'),open=new Set([...list.querySelectorAll('details[open]')].map(e=>e.dataset.id))
+ list.replaceChildren()
+ for(const r of ledgerRows){
+ const card=node(list,'article',''),left=outstanding(r),i=r.payments.indexOf(null)
+ node(card,'small',duration(r.months)+' · '+(left===0?'Abbezahlt':i===-1?'Restbetrag offen':'Aktiv'))
+ node(card,'h2',r.purpose)
+ node(card,'p','Restschuld')
+ node(card,'div',money(left)).className='balance'
+ const bar=node(card,'progress','');bar.max=r.principal;bar.value=r.principal-left
+ node(card,'p',money(r.principal-left)+' von '+money(r.principal)+' zurückgezahlt')
+ if(left>0&&i!==-1){
+ const count=r.payments.filter(n=>n===null).length
+ node(card,'p','Für die übrigen '+duration(count)+' im Schnitt '+money(Math.round(left/count))+' pro Monat.')
+ node(card,'button','Monat '+(i+1)+' eintragen').onclick=()=>editPay(r,i)
+ }else if(left>0)node(card,'p','Alle Monate erfasst. Eine weitere Zahlung kannst du zum Monatsgesamtbetrag addieren.')
+ const details=node(card,'details','');details.dataset.id=r.id;details.open=open.has(r.id)
+ node(details,'summary','Monatszahlungen ansehen und ändern')
+ const line=node(details,'div','');line.className='instalment labels'
+ for(const t of ['Monat','Gezahlt','Rest danach'])node(line,'span',t)
+ let balance=r.principal
+ r.payments.forEach((v,k)=>{
+ balance-=v??0
+ const b=node(details,'button','');b.className='instalment'
+ node(b,'span',String(k+1));node(b,'span',v===null?'Eintragen':money(v)).className='paid'
+ node(b,'span',v===null?'–':money(balance))
+ b.onclick=()=>editPay(r,k)
+ })
+ }
+}
+function editPay(r,i){
+ selection={r,i};$('payTitle').textContent='Monat '+(i+1)+' · '+r.purpose
+ $('payInfo').textContent='Aktuelle Restschuld: '+money(outstanding(r))+'. Ein neuer Wert ersetzt den bisherigen Monatsbetrag. Für eine Pause 0 eintragen.'
+ $('paid').value=r.payments[i]===null?'':(r.payments[i]/100).toFixed(2).replace('.',',')
+ $('clearPay').hidden=r.payments[i]===null;$('payError').textContent=''
+ previewPayment();$('payDialog').showModal()
+}
+function previewPayment(){
+ const {r,i}=selection,n=cents($('paid').value),left=remainingAfter(r,i,n)
+ $('afterPay').textContent=!Number.isFinite(left)?'Betrag in Euro eingeben, z. B. 50.000,00':left<0?'Maximal '+money(remainingAfter(r,i,null))+' möglich.':'Neue Restschuld: '+money(left)
+ $('savePay').disabled=!(left>=0)
+}
+$('paid').oninput=previewPayment
+$('payCancel').onclick=()=>$('payDialog').close()
+$('payForm').onsubmit=e=>{e.preventDefault();writePayment(cents($('paid').value))}
+$('clearPay').onclick=()=>{if(confirm('Monatszahlung entfernen und die Restschuld neu berechnen?'))writePayment(null)}
+async function writePayment(n){
+ if(!selection||busy||!ready)return
+ const {r,i}=selection
+ if(!(remainingAfter(r,i,n)>=0))return
+ const payments=r.payments.slice();payments[i]=n
+ busy=true;status()
+ try{
+ const {data,error:err}=await api.from(loanTable).update({payments}).eq('id',r.id).eq('rev',r.rev).select('id')
+ if(err)throw err
+ $('payDialog').close()
+ if(!data.length)alert('Der Kredit wurde inzwischen geändert. Bitte öffne den Monat erneut.')
+ await readLoans()
+ }catch{$('payError').textContent='Bitte Verbindung prüfen und den Stand vor einem neuen Versuch aktualisieren.'}
+ finally{busy=false;status()}
+}
+$('bookLoan').onclick=async()=>{
+ if(!loan||booking||busy||!ready)return
+ const months=Number($('term').value),principal=loan.amount*100,purpose=loan.purpose
+ if(!confirm(purpose+' · '+money(principal)+' über '+duration(months)+' für euren Hof speichern? Nur Tilgung, keine automatischen Zinsen.'))return
+ booking=true;busy=true;status()
+ try{
+ const {error:err}=await api.from(loanTable).insert({purpose,principal,months,payments:Array(months).fill(null)})
+ if(err)throw err
+ $('loanForm').reset();switchBank(true)
+ }catch{alert('Bitte prüfe unter „Meine Kredite“, ob der Kredit gespeichert wurde. Ist die Kredittabelle eingerichtet?')}
+ finally{booking=false;busy=false;status()}
+}
+
 api.auth.onAuthStateChange((event,session)=>{
  const uid=session?.user.id||null
  if(uid===user&&event!=='INITIAL_SESSION')return
  if(event==='SIGNED_OUT')remember.checked=false
- $('loanForm').reset();resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close();season.close()
+ $('loanForm').reset();resetLedger();resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close();season.close()
  if(channel){api.removeChannel(channel);channel=null}
  $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
  $('app').hidden=$('tabs').hidden=true;$('out').hidden=!user;$('login').hidden=!!user;status();error('')
@@ -502,7 +648,7 @@ function render(preferred){
  y.hidden=jobs();$('filter').hidden=!jobs();$('add').textContent=jobs()?'+ Aufgabe':'+ Feld'
  Array.from($('tabs').querySelectorAll('button:not(#admin)')).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)))
  $('bank').hidden=tab!==3;$('farmView').hidden=tab===3
- if(tab===3)return
+ if(tab===3){readLoans();return}
  list.replaceChildren();$('stats').replaceChildren()
  $('fieldTools').hidden=jobs()
  $('startSeason').hidden=tab!==1
