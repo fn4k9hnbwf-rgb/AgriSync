@@ -48,9 +48,9 @@ header nav{justify-content:flex-start}
 #news b{color:white}
 @media(max-width:530px){header nav{gap:7px}header strong{font-size:17px}header strong img{width:30px;height:30px;margin-right:4px}#version{font-size:12px;padding:6px 8px}#out{margin-left:auto;font-size:12px;padding:9px}#status{font-size:12px}header nav:has(#out:not([hidden])) #status{order:4;flex-basis:100%;margin:2px 0 0}}
 </style>
-<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.5 – Das ist neu">V.0.5<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
+<header><div><nav><strong><img alt="" src="./icon-192.png" width="44" height="44">AGRI<i>SYNC</i></strong><button id="version" aria-expanded="false" aria-controls="news" aria-label="Version V.0.7 – Das ist neu">V.0.7<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><small id="status">Laden …</small><button id="out" hidden>Abmelden</button></nav>
 <section id="news" hidden aria-labelledby="newsTitle">
-<h2 id="newsTitle">Das ist neu</h2>
+<h2 id="newsTitle">Das ist neu</h2><p><b>Monatsraten</b> · Vergleicht eure Wunschlaufzeit mit einer Empfehlung für 1 bis 24 Spielmonate.</p><h3>V.0.6</h3><p><b>Kreditplaner</b> · Unter Finanzen könnt ihr Zinsen und Laufzeit vorschlagen lassen und Jahresraten vergleichen.</p><h3>V.0.5</h3>
 <p><b>Unbepflanzte Felder</b> · Geerntet, Gegrubbert und Gepflügt sind als aktueller Zustand wählbar. Die Folgefrucht bleibt sichtbar.</p>
 <p><b>Filter</b> · Findet offene Düngungen und Schnitte, unbepflanzte Felder oder fehlende Folgefrüchte.</p>
 <p><b>Saisonwechsel</b> · Erstellt in der Feldübersicht ein neues Spieljahr mit Vorschau. Das alte Jahr bleibt erhalten.</p><h3>V.0.4</h3>
@@ -65,11 +65,46 @@ header nav{justify-content:flex-start}
 <p><b>Fruchtfolge planen</b> · Wählt beim Anlegen oder Bearbeiten eines Feldes die nächste Frucht aus. Die aktuelle Frucht und eure Häkchen bleiben erhalten.</p>
 <p><b>Früchte schneller erkennen</b> · Alle 25 Früchte haben jetzt ein Symbol. In beiden Übersichten seht ihr die aktuelle und die geplante Frucht nebeneinander.</p>
 </section>
-<div id="tabs" hidden><button>Stickstoffübersicht</button><button>Feldübersicht</button><button>To-do-Liste</button><button id="admin" aria-haspopup="dialog" aria-controls="manage" hidden>Admin</button></div></div></header>
+<div id="tabs" hidden><button>Stickstoffübersicht</button><button>Feldübersicht</button><button>To-do-Liste</button><button>Finanzen</button><button id="admin" aria-haspopup="dialog" aria-controls="manage" hidden>Admin</button></div></div></header>
 <main><div id="error" role="alert"></div>
 <form id="login" hidden><img class="brand" alt="AgriSync" src="./logo.png"><h2>Mein Hof</h2><label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pass" required autocomplete="current-password"></label><label class="remember"><input id="remember" type="checkbox" aria-describedby="storageHint">Auf diesem Gerät angemeldet bleiben</label><small id="storageHint">Nur auf deinem eigenen Gerät aktivieren. Ohne Haken gilt die Anmeldung für diesen Tab.</small><p id="hint">Melde dich mit deinem persönlichen Konto an.</p><nav><button id="enter" class="green">Anmelden</button><button type="button" id="switch">Konto erstellen</button></nav></form>
-<section id="app" hidden><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
-<div class="line" id="fieldTools"><select aria-label="Feldfilter" id="workFilter"><option value="">Alle Felder</option><option value="empty">Unbepflanzt</option><option value="plan">Folgefrucht fehlt</option></select><button id="startSeason">Saisonwechsel</button></div><div id="stats"></div><section id="list"></section></section></main>
+<section id="app" hidden><section id="bank" hidden>
+<article><h2>Kreditplaner</h2>
+<p>Vergleicht eure Wunschrate mit dem Vorschlag für euren Hof. Alle Beträge sind Spielgeld.</p>
+<form id="loanForm">
+<label>Wofür braucht ihr den Kredit?<input id="purpose" maxlength="120" placeholder="z. B. Feldhäcksler mit Zubehör" required></label>
+<label>Kreditbetrag in €<input inputmode="numeric" id="amount" placeholder="500.000" maxlength="18" required></label>
+<label>Wunschlaufzeit in Spielmonaten<select id="wish"></select></label>
+<button class="green">Vorschlag berechnen</button> <button type="reset">Zurücksetzen</button>
+</form>
+<p id="loanError" role="alert"></p></article>
+<article id="offer" hidden>
+<small id="kind"></small><h2 id="loanTitle"></h2>
+<div id="metrics"></div>
+<p id="reason"></p>
+<label>Monatsplan anzeigen für<select id="term"></select></label>
+<p id="totals"></p>
+<details open><summary>Monatlicher Tilgungsplan</summary>
+<div style="overflow:auto"><table><thead><tr><th>Monat</th><th>Tilgung</th><th>Zinsen</th><th>Rate</th><th>Restschuld</th></tr></thead><tbody id="schedule"></tbody></table></div></details>
+<p>Die Monatsrate bleibt gleich, bis auf den Rundungsausgleich im letzten Monat. Jeden Monat wird ein Zwölftel des Jahreszinses auf die Restschuld berechnet.</p>
+<button id="sharePlan">Vorschlag kopieren</button><p id="shareStatus" role="status"></p>
+</article>
+<p>Nur Vorschau auf diesem Gerät. Es wird kein Kredit gebucht.</p></section>
+<style>
+#bank{max-width:760px;margin:auto}#bank article{margin-bottom:16px}
+#bank p{font-size:14px;line-height:1.55;color:#bdcbc2}#bank #loanError{color:#ff9883}
+#bank h2{margin:6px 0}#bank small{color:var(--lime)}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;margin:18px 0}
+#metrics div{background:#121c18;padding:13px;border-radius:12px;font-size:13px}
+#metrics b{display:block;font-size:19px;margin-top:8px;overflow-wrap:anywhere}
+#bank table{width:100%;text-align:right;white-space:nowrap;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#bank th,#bank td{padding:10px 6px;border-bottom:1px solid #405045}
+#bank td:nth-child(4){color:var(--lime)}#bank summary{cursor:pointer;padding:12px 0}
+#bank input,#bank select{margin-top:7px}#loanForm button{margin:4px 0}
+@media(max-width:680px){#tabs,#tabs:has(#admin:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:6px}#tabs #admin{grid-column:1/-1}}
+</style>
+<section id="farmView"><div class="line"><select id="year" aria-label="Spieljahr"></select><select id="filter" hidden><option>Alle</option><option>Offen</option><option>Erledigt</option></select><input id="search" placeholder="Suchen …"><button class="green" id="add">+ Feld</button></div>
+<div class="line" id="fieldTools"><select aria-label="Feldfilter" id="workFilter"><option value="">Alle Felder</option><option value="empty">Unbepflanzt</option><option value="plan">Folgefrucht fehlt</option></select><button id="startSeason">Saisonwechsel</button></div><div id="stats"></div><section id="list"></section></section></section></main>
 <style>#fieldTools{margin-top:12px}#workFilter{flex:1;max-width:100%}#preview{max-height:30vh;overflow:auto}#preview div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #405045}#preview b{color:var(--lime);text-align:right}#season p{line-height:1.45}#season{width:min(490px,95vw)}</style>
 <dialog id="season"><form id="seasonForm"><h2>Saisonwechsel</h2><p id="summary"></p><label>Neues Spieljahr<input id="targetYear" required maxlength="12"></label>
 <p>Die geplante Frucht wird aktuell. Ohne Planung bleibt die bisherige Frucht oder der Feldzustand bestehen.</p>
@@ -323,11 +358,97 @@ $('seasonForm').onsubmit=async e=>{
  finally{busy=false;status();$('createYear').disabled=false}
 }
 
+// Spielregeln: Zinssätze in Basispunkten, Zielrate je Monat und maximale Laufzeit.
+function suggest(purpose){
+ const name=purpose.toLowerCase().replaceAll('ae','ä').replaceAll('ue','ü')
+ const rules=[
+ [/häcks|hächs|hächl|hacksler|hexler|dresch|traktor|trecker|schlepper|maschine|anhänger|fahrzeug|gerät|fendt|deere|claas|mähwerk|pflug|grubber|spritze|ladewagen|ballenpresse/,'Maschinen',200,22000,24],
+ [/stall|scheune|halle|gebäude|silo|biogas|bau|werkstatt/,'Gebäude',175,20000,24],
+ [/feld|acker|fläche|grundstück|landkauf|wiese|hektar/,'Flächen',150,18000,24],
+ [/kühe|kuh|tiere|schwein|schaf|vieh|hühner/,'Tierhaltung',250,15000,18],
+ [/saatgut|dünger|diesel|saat|kalk|futter|betriebsmittel/,'Betriebsmittel',300,10000,12]]
+ const [,kind,bp,target,cap]=rules.find(r=>r[0].test(name))||[null,'Sonstige Anschaffung',250,20000,24]
+ return {kind,bp,target,cap}
+}
+function parseAmount(raw){
+ const s=raw.trim().replace(/\s*€$/,'').replace(/,00$/,'')
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(s))return 0
+ const n=Number(s.replaceAll('.',''))
+ return n>0&&n<=999999999?n:0
+}
+function schedule(amount,bp,months){
+ if(!Number.isInteger(months)||months<1||months>24)throw RangeError('1–24 Monate')
+ let balance=amount*100
+ const rate=bp/120000
+ const payment=Math.round(rate?balance*rate/(1-(1+rate)**(-months)):balance/months)
+ const rows=[]
+ for(let i=1;i<=months;i++){
+ const interest=Math.round(balance*bp/120000)
+ const principal=i===months?balance:payment-interest
+ balance-=principal
+ rows.push([i,principal,interest,principal+interest,balance])
+ }
+ return rows
+}
+function recommend(amount,rule){
+ for(const months of [1,3,6,9,12,15,18,21,24]){
+ if(months>=rule.cap||schedule(amount,rule.bp,months)[0][3]<=rule.target*100)return months
+ }
+ return 24
+}
+const money=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:c%100?2:0})
+const duration=n=>n+(n===1?' Monat':' Monate')
+let loan=null,summaryText=''
+function clearLoan(){
+ loan=null;summaryText='';$('offer').hidden=true;$('loanError').textContent='';$('shareStatus').textContent=''
+}
+function showOffer(){
+ const {amount,purpose,kind,bp,months,target,cap,wish}=loan
+ const term=Number($('term').value),plan=schedule(amount,bp,term)
+ const interest=plan.reduce((sum,row)=>sum+row[2],0)
+ const rate=(bp/100).toLocaleString('de-DE')+' % pro Jahr'
+ $('offer').hidden=false;$('shareStatus').textContent=''
+ $('kind').textContent=kind+' · '+money(amount*100)+' · '+rate
+ $('loanTitle').textContent=purpose
+ $('metrics').replaceChildren()
+ for(const [label,n] of [['Dein Wunsch',wish],['Empfehlung',months]]){
+ const metric=node($('metrics'),'div',label+' · '+duration(n))
+ node(metric,'b',money(schedule(amount,bp,n)[0][3])+' / Monat')
+ }
+ const high=schedule(amount,bp,months)[0][3]>target*100
+ $('reason').textContent='LS25-Spielregel für '+kind+': '+rate+'. Wir prüfen 1 Monat und danach volle Dreimonatsschritte bis '+duration(cap)+'. '+(high?'Selbst dann liegt die Rate über dem Richtwert von '+money(target*100)+'.':'Die Empfehlung ist die kürzeste dieser Laufzeiten mit höchstens '+money(target*100)+' Monatsrate.')+' Euer tatsächlicher Hofgewinn ist nicht eingerechnet.'
+ $('totals').textContent='Monatsrate: '+money(plan[0][3])+' · Zinsen gesamt: '+money(interest)+' · Rückzahlung: '+money(amount*100+interest)
+ $('schedule').replaceChildren()
+ for(const row of plan){
+ const tr=node($('schedule'),'tr','')
+ row.forEach((v,i)=>node(tr,'td',i?money(v):v))
+ }
+ summaryText=['AgriSync · '+purpose,money(amount*100)+' · '+rate+' · '+duration(term),$('totals').textContent,...plan.map(r=>'Monat '+r[0]+': '+money(r[3]))].join('\n')
+}
+for(let i=1;i<=24;i++)$('wish').add(new Option(duration(i),String(i),i===12,i===12))
+$('loanForm').oninput=clearLoan
+$('loanForm').onreset=clearLoan
+$('loanForm').onsubmit=e=>{
+ e.preventDefault();clearLoan()
+ const amount=parseAmount($('amount').value),purpose=$('purpose').value.trim(),wish=Number($('wish').value)
+ if(!amount||!purpose){$('loanError').textContent='Gib einen Zweck und 1 bis 999.999.999 ganze Euro ein, z. B. 500.000.';return}
+ const rule=suggest(purpose),months=recommend(amount,rule)
+ loan={amount,purpose,...rule,months,wish}
+ $('term').replaceChildren()
+ for(let i=1;i<=24;i++)$('term').add(new Option(duration(i)+(i===wish?' · Wunsch':'')+(i===months?' · empfohlen':''),String(i)))
+ $('term').value=String(wish);showOffer()
+}
+$('term').onchange=showOffer
+$('sharePlan').onclick=async()=>{
+ try{await navigator.clipboard.writeText(summaryText);$('shareStatus').textContent='Kopiert – du kannst den Plan jetzt teilen.'}
+ catch{window.prompt('Vorschlag kopieren',summaryText)}
+}
+
 api.auth.onAuthStateChange((event,session)=>{
  const uid=session?.user.id||null
  if(uid===user&&event!=='INITIAL_SESSION')return
  if(event==='SIGNED_OUT')remember.checked=false
- resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close();season.close()
+ $('loanForm').reset();resetAdmin();user=uid;seq++;ready=false;live=false;rows={};modal.close();season.close()
  if(channel){api.removeChannel(channel);channel=null}
  $('list').replaceChildren();$('stats').replaceChildren();y.replaceChildren()
  $('app').hidden=$('tabs').hidden=true;$('out').hidden=!user;$('login').hidden=!!user;status();error('')
@@ -380,6 +501,8 @@ function render(preferred){
  y.replaceChildren(...years.map(a=>new Option('Jahr '+a,a)));y.value=years.includes(old)?old:years.at(-1)
  y.hidden=jobs();$('filter').hidden=!jobs();$('add').textContent=jobs()?'+ Aufgabe':'+ Feld'
  Array.from($('tabs').querySelectorAll('button:not(#admin)')).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)))
+ $('bank').hidden=tab!==3;$('farmView').hidden=tab===3
+ if(tab===3)return
  list.replaceChildren();$('stats').replaceChildren()
  $('fieldTools').hidden=jobs()
  $('startSeason').hidden=tab!==1
@@ -479,7 +602,7 @@ function newer(a,b){
 }
 let checking=false, pending='',lastChecked=0,adminWrites=0,authBusy=false
 function blocked(){
- return document.hidden||busy||adminWrites>0||authBusy||$('enter').disabled||
+ return (tab===3&&!!document.querySelector("#bank :focus"))||document.hidden||busy||adminWrites>0||authBusy||$('enter').disabled||
  !!document.querySelector('dialog[open]')||
  (!login.hidden&&!!(login.elements.email.value||login.elements.pass.value||login.matches(':focus-within')))||
  !!$('search').value||$('search')===document.activeElement
